@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inventory">
+<meta name="theme-color" content="#0f6e64">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>My Inventory</title>
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1b1f1d;--muted:#69706c;--line:#e2e5e0;--soft:#eef1ec;--accent:#0f6e64;--on-accent:#fff;--accent-soft:#dcefeb;--warn:#a35a00;--warn-soft:#fdf0dc;--danger:#b4232a;--danger-soft:#fbe4e4;--ok:#1d7a3e;--radius:14px;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121514;--card:#1b1f1e;--ink:#e9ecea;--muted:#9aa29e;--line:#2b312f;--soft:#232827;--accent:#3fb3a5;--on-accent:#06201c;--accent-soft:#183a36;--warn:#f0a84a;--warn-soft:#3a2b16;--danger:#f07178;--danger-soft:#3a1c1e;--ok:#5ccf86}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 18px 80px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+header.top h1{font-size:26px;margin:0;flex:1;letter-spacing:-.01em}
+.btn{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 16px;min-height:44px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--danger)}
+.btn.danger.solid{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn:active,.qty button:active{transform:scale(.97)}
+.muted{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;text-align:left;width:100%}
+button.stat{cursor:pointer;font:inherit}
+.stat .k{font-size:13px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat.warn .v{color:var(--warn)}.stat.bad .v{color:var(--danger)}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:14px;overflow-x:auto;max-width:100%;width:fit-content}
+.tabs button{border:0;background:none;padding:8px 16px;border-radius:9px;min-height:38px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input[type=search]{flex:1 1 240px}
+.toolbar select{width:auto;flex:0 1 auto}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea{resize:vertical}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px}
+@media (max-width:440px){.list{grid-template-columns:1fr}}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px}
+.item.low{box-shadow:inset 4px 0 0 var(--warn)}.item.out{box-shadow:inset 4px 0 0 var(--danger)}
+.thumb{width:56px;height:56px;border-radius:10px;background:var(--soft);border:0;flex:none;overflow:hidden;display:grid;place-items:center;font-weight:650;color:var(--muted);padding:0;cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.info{flex:1;min-width:0;cursor:pointer}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;font-size:11px;font-weight:650;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.badge.low{background:var(--warn-soft);color:var(--warn)}.badge.out{background:var(--danger-soft);color:var(--danger)}
+.qty{display:flex;align-items:center;gap:4px;flex:none}
+.qty button{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:21px;cursor:pointer;display:grid;place-items:center;padding:0}
+.qty .qnum{width:auto;min-width:58px;padding:0 6px;background:none;border:0;font-weight:650;font-size:18px;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.qnum small{font-size:11px;color:var(--muted);font-weight:500}
+.empty{text-align:center;color:var(--muted);padding:48px 20px;background:var(--card);border:1px dashed var(--line);border-radius:var(--radius)}
+.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--warn-soft);color:var(--ink);border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;font-size:14px}
+.banner.bad{background:var(--danger-soft)}
+.banner span{flex:1 1 260px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.txn{display:flex;gap:12px;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+.txn:last-child{border-bottom:0}
+.txn .l{min-width:0}
+.txn .r{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;flex:none}
+.pos{color:var(--ok)}.neg{color:var(--danger)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--muted);margin-left:6px;vertical-align:2px}
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.grid2 .full{grid-column:1/-1}
+@media (max-width:480px){.grid2{grid-template-columns:1fr}}
+.field{display:block}
+.field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+dialog{border:0;border-radius:18px;padding:0;width:min(620px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{display:flex;flex-direction:column;max-height:88vh;margin:0}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 8px}
+.dlg-head h2{margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{border:0;background:var(--soft);width:36px;height:36px;border-radius:99px;cursor:pointer;flex:none}
+.dlg-body{padding:6px 18px 8px;overflow:auto;-webkit-overflow-scrolling:touch}
+.dlg-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px 18px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.photo-box{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.photo-prev{width:92px;height:92px;border-radius:12px;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:12px;flex:none}
+.photo-prev img{width:100%;height:100%;object-fit:cover}
+.seg{display:flex;background:var(--soft);padding:4px;border-radius:12px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:9px;min-height:40px;font-weight:500;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+h4{margin:16px 0 4px;font-size:14px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-size:15px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 id="title">My Inventory</h1>
+    <button class="btn primary" id="addBtn">+ Add item</button>
+  </header>
+
+  <div id="banners"></div>
+  <section class="stats" id="stats"></section>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="items" class="on">Items</button>
+    <button data-tab="activity">Activity</button>
+    <button data-tab="reports">Reports</button>
+    <button data-tab="backup">Backup &amp; settings</button>
+  </nav>
+
+  <section id="tab-items">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search name, SKU, category, location…" autocomplete="off">
+      <select id="cat"><option value="">All categories</option></select>
+      <select id="sort">
+        <option value="name">Name A–Z</option>
+        <option value="qtyAsc">Lowest stock first</option>
+        <option value="qtyDesc">Highest stock first</option>
+        <option value="value">Highest value</option>
+        <option value="updated">Recently updated</option>
+        <option value="category">Category</option>
+      </select>
+      <button class="btn" id="lowBtn">Low stock only</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section id="tab-activity" hidden>
+    <div class="toolbar">
+      <input type="search" id="aq" placeholder="Search activity…" autocomplete="off">
+      <select id="atype">
+        <option value="">All types</option>
+        <option value="in">Stock in</option>
+        <option value="out">Stock out</option>
+        <option value="adjust">Adjustments</option>
+        <option value="create">Added</option>
+        <option value="delete">Deleted</option>
+      </select>
+    </div>
+    <div class="card" id="activity" style="padding:0"></div>
+  </section>
+
+  <section id="tab-reports" hidden><div id="reports"></div></section>
+
+  <section id="tab-backup" hidden>
+    <div class="card">
+      <h3>Where your data lives</h3>
+      <p id="storeInfo">Checking storage…</p>
+      <div class="row"><button class="btn" id="persistBtn">Ask iPad to keep data permanently</button></div>
+    </div>
+    <div class="card">
+      <h3>Backup to Files</h3>
+      <p>Saves everything — items, photos and history — as one file you can keep in the Files app or iCloud Drive. Restore it any time, or on another device. <b id="lastBackup"></b></p>
+      <div class="row">
+        <button class="btn primary" id="shareBackup">Save backup to Files</button>
+        <button class="btn" id="dlBackup">Download backup</button>
+        <button class="btn" id="restoreBtn">Restore from backup…</button>
+        <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Export for spreadsheets</h3>
+      <p>CSV files open in Numbers, Excel or Google Sheets.</p>
+      <div class="row">
+        <button class="btn" id="csvItems">Items CSV</button>
+        <button class="btn" id="csvTx">Activity CSV</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Settings</h3>
+      <div class="grid2">
+        <label class="field"><span>Inventory name</span><input id="setTitle" autocomplete="off"></label>
+        <label class="field"><span>Currency symbol</span><input id="setCur" autocomplete="off" placeholder="Rs"></label>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Erase everything</h3>
+      <p>Deletes all items, photos and history from this device. Make a backup first.</p>
+      <button class="btn danger" id="eraseBtn">Erase all data</button>
+    </div>
+  </section>
+</div>
+
+<!-- Item dialog -->
+<dialog id="itemDlg">
+  <form id="itemForm" class="dlg" novalidate>
+    <div class="dlg-head"><h2 id="itemDlgTitle">Add item</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+    <div class="dlg-body">
+      <div class="photo-box">
+        <div class="photo-prev" id="photoPrev">No photo</div>
+        <div class="row">
+          <button type="button" class="btn" id="photoBtn">Add photo</button>
+          <button type="button" class="btn danger" id="photoRm" hidden>Remove</button>
+          <input type="file" id="photoFile" accept="image/*" hidden>
+        </div>
+      </div>
+      <div class="grid2">
+        <label class="field full"><span>Item name *</span><input name="name" autocomplete="off"></label>
+        <label class="field"><span>SKU / code</span><input name="sku" autocomplete="off"></label>
+        <label class="field"><span>Category</span><input name="category" list="catList" autocomplete="off"></label>
+        <label class="field"><span>Quantity in stock</span><input name="qty" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></label>
+        <label class="field"><span>Unit</span><input name="unit" list="unitList" autocomplete="off" placeholder="pcs"></label>
+        <label class="field"><span>Cost per unit</span><input name="cost" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></label>
+        <label class="field"><span>Selling price per unit</span><input name="price" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></label>
+        <label class="field"><span>Low-stock alert at</span><input name="min" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 5"></label>
+        <label class="field"><span>Location</span><input name="location" list="locList" autocomplete="off" placeholder="e.g. Shelf A2"></label>
+        <label class="field full"><span>Notes</span><textarea name="notes" rows="2"></textarea></label>
+      </div>
+      <div id="itemHistory"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger" id="delItem" style="margin-right:auto" hidden>Delete</button>
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Stock adjust dialog -->
+<dialog id="adjDlg">
+  <form id="adjForm" class="dlg" novalidate>
+    <div class="dlg-head"><h2 id="adjTitle">Update stock</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+    <div class="dlg-body">
+      <p class="muted" id="adjCurrent" style="margin-top:0"></p>
+      <div class="seg" id="adjSeg">
+        <button type="button" data-mode="in">Stock in (+)</button>
+        <button type="button" data-mode="out">Stock out (−)</button>
+        <button type="button" data-mode="set">Set count</button>
+      </div>
+      <label class="field"><span id="adjLabel">Quantity received</span><input id="adjAmt" type="number" inputmode="decimal" step="any" min="0"></label>
+      <label class="field" style="margin-top:10px"><span>Note (optional)</span><input id="adjNote" autocomplete="off" placeholder="e.g. Supplier delivery, sold to customer"></label>
+      <p id="adjPreview" style="font-weight:600"></p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Choice dialog -->
+<dialog id="choiceDlg" style="width:min(440px,92vw)">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="choiceTitle"></h2></div>
+    <div class="dlg-body"><p id="choiceMsg" class="muted" style="margin-top:0"></p></div>
+    <div class="dlg-foot" id="choiceBtns"></div>
+  </div>
+</dialog>
+
+<datalist id="catList"></datalist>
+<datalist id="locList"></datalist>
+<datalist id="unitList"><option>pcs</option><option>box</option><option>pack</option><option>dozen</option><option>kg</option><option>g</option><option>L</option><option>ml</option><option>m</option></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const round = n => Math.round(n * 1000) / 1000;
+const fmtN = n => (+n || 0).toLocaleString(undefined, {maximumFractionDigits: 3});
+const money = n => `${state.settings.currency || ''} ${(+n || 0).toLocaleString(undefined, {maximumFractionDigits: 2})}`.trim();
+const fmtDate = t => new Date(t).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
+const bytes = b => { if (!b) return '0 KB'; const u = ['B','KB','MB','GB','TB']; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return b.toFixed(i > 1 ? 1 : 0) + ' ' + u[i]; };
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+
+/* ---------- Storage (IndexedDB, with in-memory fallback) ---------- */
+const KEY = {items: 'id', txns: 'id', photos: 'id', settings: 'key'};
+const STORES = Object.keys(KEY);
+const mem = {items: new Map(), txns: new Map(), photos: new Map(), settings: new Map()};
+let db = null;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    const timer = setTimeout(() => rej(new Error('timeout')), 4000);
+    const r = indexedDB.open('offline-inventory', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      for (const s of STORES) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, {keyPath: KEY[s]});
+    };
+    r.onsuccess = () => { clearTimeout(timer); res(r.result); };
+    r.onerror = () => { clearTimeout(timer); rej(r.error); };
+  });
+}
+const rq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const done = t => new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+async function getAll(s) { return db ? rq(db.transaction(s).objectStore(s).getAll()) : [...mem[s].values()]; }
+async function getOne(s, k) { return db ? rq(db.transaction(s).objectStore(s).get(k)) : mem[s].get(k); }
+async function putOne(s, v) { if (!db) { mem[s].set(v[KEY[s]], v); return; } const t = db.transaction(s, 'readwrite'); t.objectStore(s).put(v); return done(t); }
+async function delOne(s, k) { if (!db) { mem[s].delete(k); return; } const t = db.transaction(s, 'readwrite'); t.objectStore(s).delete(k); return done(t); }
+async function bulkPut(s, arr) { if (!arr.length) return; if (!db) { arr.forEach(v => mem[s].set(v[KEY[s]], v)); return; } const t = db.transaction(s, 'readwrite'); const o = t.objectStore(s); arr.forEach(v => o.put(v)); return done(t); }
+async function clearAll() { if (!db) { STORES.forEach(s => mem[s].clear()); return; } const t = db.transaction(STORES, 'readwrite'); STORES.forEach(s => t.objectStore(s).clear()); return done(t); }
+
+/* ---------- State ---------- */
+const state = {
+  items: [], txns: [],
+  settings: {title: 'My Inventory', currency: 'Rs', lastBackup: 0},
+  tab: 'items', q: '', cat: '', sort: 'name', lowOnly: false, aq: '', atype: '',
+  editingId: null, pendingPhoto: undefined
+};
+const adj = {id: null, mode: 'in'};
+const find = id => state.items.find(i => i.id === id);
+const status = i => i.qty <= 0 ? 'out' : (i.min > 0 && i.qty <= i.min ? 'low' : '');
+const saveSettings = () => putOne('settings', {key: 'settings', value: state.settings});
+
+async function safe(fn) {
+  try { return await fn(); }
+  catch (e) { console.error(e); toast(e && e.name === 'QuotaExceededError' ? 'Storage is full — make a backup and remove photos' : 'Could not save: ' + (e && e.message || e)); }
+}
+
+async function logTxn(item, type, delta, note) {
+  const now = Date.now();
+  const last = state.txns.length ? state.txns.reduce((a, b) => (b.at > a.at ? b : a)) : null;
+  // merge rapid +/− taps on the same item into one record
+  if (note === 'Quick update' && last && last.itemId === item.id && last.type === type && last.note === note && now - last.at < 15000) {
+    last.delta = round(last.delta + delta); last.qtyAfter = item.qty; last.at = now;
+    return putOne('txns', last);
+  }
+  const t = {id: uid(), itemId: item.id, itemName: item.name, unit: item.unit, type, delta, qtyAfter: item.qty, note: note || '', at: now};
+  state.txns.push(t);
+  return putOne('txns', t);
+}
+
+/* ---------- Rendering ---------- */
+function totals(list = state.items) {
+  let units = 0, cost = 0, retail = 0, low = 0, out = 0;
+  for (const i of list) {
+    units += i.qty; cost += i.qty * i.cost; retail += i.qty * i.price;
+    const s = status(i); if (s === 'out') out++; else if (s === 'low') low++;
+  }
+  return {count: list.length, units, cost, retail, low, out};
+}
+
+function render() {
+  const title = state.settings.title || 'My Inventory';
+  $('#title').textContent = title; document.title = title;
+  renderBanners(); renderStats(); fillFilters();
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+  ['items', 'activity', 'reports', 'backup'].forEach(t => $('#tab-' + t).hidden = t !== state.tab);
+  if (state.tab === 'items') renderItems();
+  else if (state.tab === 'activity') renderActivity();
+  else if (state.tab === 'reports') renderReports();
+  else renderBackup();
+}
+
+function renderBanners() {
+  const out = [];
+  if (!db) {
+    out.push(`<div class="banner bad"><span>⚠️ This viewer isn't allowing the page to save data, so it will be lost when closed. Save a backup file before you close it, and restore it next time.</span><button class="btn" data-go="backup">Back up now</button></div>`);
+  } else if (state.items.length) {
+    const lb = state.settings.lastBackup;
+    const days = lb ? Math.floor((Date.now() - lb) / 864e5) : null;
+    if (days === null || days >= 7) out.push(`<div class="banner"><span>${days === null ? "You haven't made a backup yet." : `Your last backup was ${days} days ago.`} A backup file in Files keeps your inventory safe even if the browser's storage is ever cleared.</span><button class="btn" data-go="backup">Back up</button></div>`);
+  }
+  $('#banners').innerHTML = out.join('');
+}
+
+function renderStats() {
+  const t = totals();
+  $('#stats').innerHTML = `
+    <div class="stat"><div class="k">Products</div><div class="v">${fmtN(t.count)}</div></div>
+    <div class="stat"><div class="k">Units in stock</div><div class="v">${fmtN(t.units)}</div></div>
+    <div class="stat"><div class="k">Stock value (cost)</div><div class="v">${esc(money(t.cost))}</div></div>
+    <div class="stat"><div class="k">Retail value</div><div class="v">${esc(money(t.retail))}</div></div>
+    <button class="stat ${t.low ? 'warn' : ''}" data-filter="low"><div class="k">Low stock</div><div class="v">${t.low}</div></button>
+    <button class="stat ${t.out ? 'bad' : ''}" data-filter="low"><div class="k">Out of stock</div><div class="v">${t.out}</div></button>`;
+}
+
+function fillFilters() {
+  const cats = [...new Set(state.items.map(i => i.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const locs = [...new Set(state.items.map(i => i.location).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if (state.cat && !cats.includes(state.cat)) state.cat = '';
+  $('#cat').innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option${c === state.cat ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  $('#catList').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  $('#locList').innerHTML = locs.map(c => `<option value="${esc(c)}">`).join('');
+  $('#lowBtn').classList.toggle('on', state.lowOnly);
+}
+
+function renderItems() {
+  const q = state.q.trim().toLowerCase();
+  let list = state.items.filter(i =>
+    (!q || [i.name, i.sku, i.category, i.location, i.notes].join(' ').toLowerCase().includes(q)) &&
+    (!state.cat || i.category === state.cat) &&
+    (!state.lowOnly || status(i)));
+  const by = {
+    name: (a, b) => a.name.localeCompare(b.name),
+    qtyAsc: (a, b) => a.qty - b.qty,
+    qtyDesc: (a, b) => b.qty - a.qty,
+    value: (a, b) => b.qty * b.cost - a.qty * a.cost,
+    updated: (a, b) => (b.updated || 0) - (a.updated || 0),
+    category: (a, b) => (a.category || '~').localeCompare(b.category || '~') || a.name.localeCompare(b.name)
+  };
+  list.sort(by[state.sort] || by.name);
+  const el = $('#list');
+  if (!state.items.length) { el.innerHTML = `<div class="empty" style="grid-column:1/-1"><div style="font-size:40px">📦</div><b>No items yet</b><br>Tap “+ Add item” to start your inventory.</div>`; return; }
+  if (!list.length) { el.innerHTML = `<div class="empty" style="grid-column:1/-1">No items match your search or filters.</div>`; return; }
+  el.innerHTML = list.map(i => {
+    const s = status(i);
+    const meta1 = [i.sku, i.category, i.location].filter(Boolean).map(esc).join(' · ') || '&nbsp;';
+    const val = i.cost ? `Value ${esc(money(i.qty * i.cost))}` : (i.price ? `Price ${esc(money(i.price))}` : '');
+    const initials = esc(i.name.trim().slice(0, 2).toUpperCase());
+    return `<div class="item ${s}" data-id="${esc(i.id)}">
+      <button class="thumb" data-act="edit" aria-label="Edit">${i.thumb ? `<img src="${i.thumb}" alt="">` : initials}</button>
+      <div class="info" data-act="edit">
+        <div class="name">${esc(i.name)}${s === 'out' ? '<span class="badge out">Out</span>' : s === 'low' ? '<span class="badge low">Low</span>' : ''}</div>
+        <div class="meta">${meta1}</div>
+        <div class="meta">${val || '&nbsp;'}</div>
+      </div>
+      <div class="qty">
+        <button data-act="dec" aria-label="Remove one">−</button>
+        <button class="qnum" data-act="adjust">${fmtN(i.qty)}<small>${esc(i.unit)}</small></button>
+        <button data-act="inc" aria-label="Add one">+</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const TYPE = {in: 'Stock in', out: 'Stock out', adjust: 'Adjusted', create: 'Added', delete: 'Deleted'};
+function txnRow(t, showName = true) {
+  const d = t.delta || 0;
+  return `<div class="txn"><div class="l">
+      <div>${showName ? `<b>${esc(t.itemName)}</b>` : ''}<span class="tag"${showName ? '' : ' style="margin-left:0"'}>${TYPE[t.type] || esc(t.type)}</span></div>
+      <div class="meta">${fmtDate(t.at)}${t.note ? ' · ' + esc(t.note) : ''}</div>
+    </div><div class="r"><span class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d > 0 ? '+' : ''}${fmtN(d)}</span>
+      <div class="meta" style="font-weight:400">now ${fmtN(t.qtyAfter)} ${esc(t.unit || '')}</div></div></div>`;
+}
+
+function renderActivity() {
+  const q = state.aq.trim().toLowerCase();
+  const list = state.txns.filter(t => (!state.atype || t.type === state.atype) && (!q || (t.itemName + ' ' + t.note).toLowerCase().includes(q)))
+    .sort((a, b) => b.at - a.at);
+  const shown = list.slice(0, 400);
+  $('#activity').innerHTML = shown.length
+    ? shown.map(t => txnRow(t)).join('') + (list.length > shown.length ? `<div class="txn muted">Showing latest 400 of ${list.length}. Export Activity CSV for the full history.</div>` : '')
+    : `<div class="empty" style="border:0">No activity yet.</div>`;
+}
+
+function renderReports() {
+  if (!state.items.length) { $('#reports').innerHTML = `<div class="empty">Add some items to see reports.</div>`; return; }
+  const cats = new Map();
+  for (const i of state.items) { const k = i.category || 'Uncategorised'; if (!cats.has(k)) cats.set(k, []); cats.get(k).push(i); }
+  const catRows = [...cats.entries()].map(([k, l]) => [k, totals(l)]).sort((a, b) => b[1].cost - a[1].cost || b[1].units - a[1].units);
+  const all = totals();
+  const lowList = state.items.filter(status).sort((a, b) => a.qty - b.qty);
+  const top = [...state.items].sort((a, b) => b.qty * b.cost - a.qty * a.cost).filter(i => i.qty * i.cost > 0).slice(0, 10);
+  const since = Date.now() - 30 * 864e5;
+  let inU = 0, outU = 0, moves = 0;
+  for (const t of state.txns) if (t.at >= since) { if (t.type === 'in') { inU += t.delta; moves++; } else if (t.type === 'out') { outU -= t.delta; moves++; } }
+
+  $('#reports').innerHTML = `
+    <div class="card"><h3>Last 30 days</h3>
+      <div class="stats" style="margin:8px 0 0">
+        <div class="stat"><div class="k">Units received</div><div class="v pos">+${fmtN(inU)}</div></div>
+        <div class="stat"><div class="k">Units out / sold</div><div class="v neg">−${fmtN(outU)}</div></div>
+        <div class="stat"><div class="k">Stock movements</div><div class="v">${moves}</div></div>
+        <div class="stat"><div class="k">Potential profit in stock</div><div class="v">${esc(money(all.retail - all.cost))}</div></div>
+      </div></div>
+    <div class="card"><h3>By category</h3><div class="tbl-wrap"><table class="tbl">
+      <tr><th>Category</th><th class="n">Products</th><th class="n">Units</th><th class="n">Cost value</th><th class="n">Retail value</th><th class="n">Low/out</th></tr>
+      ${catRows.map(([k, t]) => `<tr><td>${esc(k)}</td><td class="n">${t.count}</td><td class="n">${fmtN(t.units)}</td><td class="n">${esc(money(t.cost))}</td><td class="n">${esc(money(t.retail))}</td><td class="n">${t.low + t.out || ''}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="n"><b>${all.count}</b></td><td class="n"><b>${fmtN(all.units)}</b></td><td class="n"><b>${esc(money(all.cost))}</b></td><td class="n"><b>${esc(money(all.retail))}</b></td><td class="n"><b>${all.low + all.out || ''}</b></td></tr>
+    </table></div></div>
+    <div class="card"><h3>Needs restocking</h3>${lowList.length ? `<div class="tbl-wrap"><table class="tbl">
+      <tr><th>Item</th><th>Location</th><th class="n">In stock</th><th class="n">Alert at</th><th class="n">To reach alert level</th></tr>
+      ${lowList.map(i => `<tr><td>${esc(i.name)}</td><td>${esc(i.location)}</td><td class="n ${i.qty <= 0 ? 'neg' : ''}">${fmtN(i.qty)} ${esc(i.unit)}</td><td class="n">${i.min ? fmtN(i.min) : '—'}</td><td class="n">${i.min ? fmtN(Math.max(0, round(i.min - i.qty))) : '—'}</td></tr>`).join('')}
+    </table></div>` : '<p style="margin:0">Everything is above its alert level. 👍</p>'}</div>
+    <div class="card"><h3>Most valuable stock</h3>${top.length ? `<div class="tbl-wrap"><table class="tbl">
+      <tr><th>Item</th><th class="n">Units</th><th class="n">Cost / unit</th><th class="n">Value</th></tr>
+      ${top.map(i => `<tr><td>${esc(i.name)}</td><td class="n">${fmtN(i.qty)}</td><td class="n">${esc(money(i.cost))}</td><td class="n">${esc(money(i.qty * i.cost))}</td></tr>`).join('')}
+    </table></div>` : '<p style="margin:0">Add cost prices to items to see this.</p>'}</div>`;
+}
+
+function renderBackup() {
+  const lb = state.settings.lastBackup;
+  $('#lastBackup').textContent = lb ? `Last backup: ${fmtDate(lb)}.` : 'No backup made yet.';
+  if (document.activeElement !== $('#setTitle')) $('#setTitle').value = state.settings.title || '';
+  if (document.activeElement !== $('#setCur')) $('#setCur').value = state.settings.currency || '';
+  updateStorageInfo();
+}
+
+async function updateStorageInfo() {
+  const el = $('#storeInfo');
+  const pb = $('#persistBtn');
+  if (!db) {
+    el.innerHTML = '<b style="color:var(--danger)">The app you opened this file in is not letting it save data.</b> Your entries last only until it is closed. Use “Save backup to Files” before closing, then “Restore from backup” next time. (Private Browsing in Safari blocks saving — open it normally or from your Home Screen.)';
+    pb.hidden = true; return;
+  }
+  let txt = 'Every change is saved instantly inside this page’s storage on your iPad (IndexedDB) — no internet needed. Unlike basic browser storage (about 5 MB), this can use a large share of your iPad’s free space.';
+  try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e.quota) txt += ` Currently using ${bytes(e.usage)} of about ${bytes(e.quota)} available.`; } } catch (e) {}
+  pb.hidden = true;
+  try {
+    if (navigator.storage && navigator.storage.persisted) {
+      const p = await navigator.storage.persisted();
+      txt += p ? ' Storage is marked permanent.' : ' Storage is not marked permanent yet.';
+      pb.hidden = p || !navigator.storage.persist;
+    }
+  } catch (e) {}
+  el.textContent = txt;
+}
+
+async function askPersist() {
+  try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) {}
+  if (state.tab === 'backup') updateStorageInfo();
+}
+
+/* ---------- Item editing ---------- */
+function setPhotoPreview(src) {
+  $('#photoPrev').innerHTML = src ? `<img src="${src}" alt="">` : 'No photo';
+  $('#photoRm').hidden = !src;
+  $('#photoBtn').textContent = src ? 'Change photo' : 'Add photo';
+}
+
+function openItem(id) {
+  state.editingId = id; state.pendingPhoto = undefined;
+  const f = $('#itemForm'); f.reset();
+  const E = f.elements;
+  const it = id ? find(id) : null;
+  $('#itemDlgTitle').textContent = it ? 'Edit item' : 'Add item';
+  $('#delItem').hidden = !it;
+  if (it) {
+    for (const k of ['name', 'sku', 'category', 'location', 'unit', 'notes']) E[k].value = it[k] || '';
+    E.qty.value = it.qty;
+    for (const k of ['cost', 'price', 'min']) E[k].value = it[k] ? it[k] : '';
+  } else E.unit.value = 'pcs';
+  setPhotoPreview(it ? it.thumb : '');
+  if (it && it.hasPhoto) getOne('photos', id).then(p => { if (p && state.editingId === id && state.pendingPhoto === undefined) setPhotoPreview(p.data); }).catch(() => {});
+  const h = it ? state.txns.filter(t => t.itemId === id).sort((a, b) => b.at - a.at).slice(0, 8) : [];
+  $('#itemHistory').innerHTML = h.length ? `<h4>Recent activity</h4><div class="card" style="padding:0;margin:0">${h.map(t => txnRow(t, false)).join('')}</div>` : '';
+  $('#itemDlg').showModal();
+  $('.dlg-body', $('#itemDlg')).scrollTop = 0;
+  if (!it) setTimeout(() => E.name.focus(), 60);
+}
+
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read that image')); };
+    img.src = url;
+  });
+}
+function resize(img, max, q) {
+  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', q);
+}
+
+async function applyPhoto(it) {
+  const p = state.pendingPhoto;
+  if (p === undefined) return;
+  if (p === null) { it.thumb = ''; it.hasPhoto = false; await delOne('photos', it.id); }
+  else { it.thumb = p.thumb; it.hasPhoto = true; await putOne('photos', {id: it.id, data: p.full}); }
+}
+
+async function saveItem(e) {
+  e.preventDefault();
+  const E = $('#itemForm').elements;
+  const name = E.name.value.trim();
+  if (!name) { E.name.focus(); toast('Please enter an item name'); return; }
+  const data = {
+    name, sku: E.sku.value.trim(), category: E.category.value.trim(), location: E.location.value.trim(),
+    unit: E.unit.value.trim() || 'pcs', notes: E.notes.value.trim(),
+    qty: Math.max(0, round(num(E.qty.value))), cost: Math.max(0, num(E.cost.value)),
+    price: Math.max(0, num(E.price.value)), min: Math.max(0, num(E.min.value))
+  };
+  await safe(async () => {
+    const now = Date.now();
+    if (state.editingId) {
+      const it = find(state.editingId); const old = it.qty;
+      Object.assign(it, data, {updated: now});
+      await applyPhoto(it); await putOne('items', it);
+      if (data.qty !== old) await logTxn(it, 'adjust', round(data.qty - old), 'Count edited');
+      toast('Saved');
+    } else {
+      const it = Object.assign({id: uid(), created: now, updated: now, thumb: '', hasPhoto: false}, data);
+      await applyPhoto(it);
+      state.items.push(it); await putOne('items', it);
+      await logTxn(it, 'create', it.qty, '');
+      toast('Item added'); askPersist();
+    }
+    $('#itemDlg').close(); render();
+  });
+}
+
+async function deleteItem() {
+  const it = find(state.editingId); if (!it) return;
+  const ok = await choose('Delete item?', `“${it.name}” and its photo will be removed. Its past activity stays in the Activity tab.`,
+    [{label: 'Cancel', value: false}, {label: 'Delete', value: true, cls: 'danger solid'}]);
+  if (!ok) return;
+  await safe(async () => {
+    state.items = state.items.filter(i => i.id !== it.id);
+    await delOne('items', it.id); await delOne('photos', it.id);
+    const q = it.qty; it.qty = 0;
+    await logTxn(it, 'delete', -q, '');
+    $('#itemDlg').close(); render(); toast('Item deleted');
+  });
+}
+
+/* ---------- Stock changes ---------- */
+async function quick(id, d) {
+  const it = find(id); if (!it) return;
+  if (it.qty + d < 0) { toast('Already at 0'); return; }
+  await safe(async () => {
+    it.qty = round(it.qty + d); it.updated = Date.now();
+    await putOne('items', it); await logTxn(it, d > 0 ? 'in' : 'out', d, 'Quick update');
+    render();
+  });
+}
+
+function openAdjust(id, mode = 'in') {
+  const it = find(id); if (!it) return;
+  adj.id = id;
+  $('#adjTitle').textContent = it.name;
+  $('#adjCurrent').textContent = `Current stock: ${fmtN(it.qty)} ${it.unit}`;
+  $('#adjAmt').value = ''; $('#adjNote').value = '';
+  setAdjMode(mode);
+  $('#adjDlg').showModal();
+  setTimeout(() => $('#adjAmt').focus(), 60);
+}
+function setAdjMode(m) {
+  adj.mode = m;
+  $$('#adjSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#adjLabel').textContent = m === 'in' ? 'Quantity received' : m === 'out' ? 'Quantity removed / sold' : 'New total count';
+  adjPreview();
+}
+function adjNext() {
+  const it = find(adj.id); const a = num($('#adjAmt').value);
+  return round(adj.mode === 'in' ? it.qty + a : adj.mode === 'out' ? it.qty - a : a);
+}
+function adjPreview() {
+  const it = find(adj.id); if (!it) return;
+  const el = $('#adjPreview');
+  if ($('#adjAmt').value === '') { el.textContent = ''; return; }
+  const n = adjNext();
+  el.textContent = n < 0 ? `Not enough stock (only ${fmtN(it.qty)} ${it.unit})` : `New stock will be ${fmtN(n)} ${it.unit}`;
+  el.className = n < 0 ? 'neg' : '';
+}
+async function saveAdjust(e) {
+  e.preventDefault();
+  const it = find(adj.id); if (!it) return;
+  if ($('#adjAmt').value === '') { $('#adjAmt').focus(); return; }
+  const n = adjNext();
+  if (n < 0) { toast('Not enough stock'); return; }
+  const delta = round(n - it.qty);
+  await safe(async () => {
+    if (delta !== 0) {
+      it.qty = n; it.updated = Date.now();
+      await putOne('items', it);
+      await logTxn(it, adj.mode === 'set' ? 'adjust' : adj.mode, delta, $('#adjNote').value.trim());
+      toast('Stock updated');
+    }
+    $('#adjDlg').close(); render();
+  });
+}
+
+/* ---------- Backup / export ---------- */
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+async function saveFile(content, name, type, share) {
+  const file = new File([content], name, {type});
+  if (share && navigator.canShare && navigator.share) {
+    try {
+      if (navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: name}); return true; }
+    } catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  download(file, name); return true;
+}
+async function backup(share) {
+  await safe(async () => {
+    const photos = await getAll('photos');
+    const data = {app: 'offline-inventory', version: 1, exportedAt: new Date().toISOString(), settings: state.settings, items: state.items, txns: state.txns, photos};
+    const ok = await saveFile(JSON.stringify(data), `inventory-backup-${stamp()}.json`, 'application/json', share);
+    if (ok) { state.settings.lastBackup = Date.now(); await saveSettings(); render(); toast('Backup saved'); }
+  });
+}
+function normItem(i) {
+  const now = Date.now();
+  return {
+    id: String(i.id || uid()), name: String(i.name || 'Unnamed item'), sku: String(i.sku || ''), category: String(i.category || ''),
+    location: String(i.location || ''), unit: String(i.unit || 'pcs'), notes: String(i.notes || ''),
+    qty: Math.max(0, round(num(i.qty))), cost: Math.max(0, num(i.cost)), price: Math.max(0, num(i.price)), min: Math.max(0, num(i.min)),
+    thumb: typeof i.thumb === 'string' ? i.thumb : '', hasPhoto: !!i.hasPhoto, created: +i.created || now, updated: +i.updated || now
+  };
+}
+async function restore(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast("That file isn't a valid backup"); return; }
+  if (!data || !Array.isArray(data.items)) { toast("That file isn't an inventory backup"); return; }
+  const when = data.exportedAt ? fmtDate(data.exportedAt) : 'unknown date';
+  const mode = await choose('Restore backup', `This backup has ${data.items.length} items (saved ${when}). Replace everything here with it, or merge it with what you have?`,
+    [{label: 'Cancel', value: null}, {label: 'Merge', value: 'merge'}, {label: 'Replace all', value: 'replace', cls: 'primary'}]);
+  if (!mode) return;
+  await safe(async () => {
+    const items = data.items.map(normItem);
+    const txns = (data.txns || []).filter(t => t && t.id && t.at);
+    const photos = (data.photos || []).filter(p => p && p.id && typeof p.data === 'string');
+    if (mode === 'replace') {
+      await clearAll();
+      await bulkPut('items', items); await bulkPut('txns', txns); await bulkPut('photos', photos);
+      if (data.settings) state.settings = Object.assign({}, state.settings, data.settings);
+    } else {
+      const cur = new Map(state.items.map(i => [i.id, i]));
+      const keep = items.filter(i => { const c = cur.get(i.id); return !c || i.updated > (c.updated || 0); });
+      const keepIds = new Set(keep.map(i => i.id));
+      await bulkPut('items', keep); await bulkPut('txns', txns);
+      await bulkPut('photos', photos.filter(p => keepIds.has(p.id)));
+    }
+    await saveSettings();
+    state.items = await getAll('items'); state.txns = await getAll('txns');
+    render(); toast('Backup restored');
+  });
+}
+function toCSV(rows) {
+  return '﻿' + rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+}
+function exportItemsCSV() {
+  const rows = [['Name', 'SKU', 'Category', 'Location', 'Quantity', 'Unit', 'Cost per unit', 'Price per unit', 'Stock value (cost)', 'Retail value', 'Low-stock alert', 'Status', 'Notes', 'Last updated']];
+  [...state.items].sort((a, b) => a.name.localeCompare(b.name)).forEach(i => rows.push([i.name, i.sku, i.category, i.location, i.qty, i.unit, i.cost, i.price, round(i.qty * i.cost), round(i.qty * i.price), i.min || '', ({out: 'Out of stock', low: 'Low'})[status(i)] || 'OK', i.notes, new Date(i.updated).toLocaleString()]));
+  saveFile(toCSV(rows), `inventory-items-${stamp()}.csv`, 'text/csv', true);
+}
+function exportTxCSV() {
+  const rows = [['Date', 'Item', 'Type', 'Change', 'Stock after', 'Unit', 'Note']];
+  [...state.txns].sort((a, b) => b.at - a.at).forEach(t => rows.push([new Date(t.at).toLocaleString(), t.itemName, TYPE[t.type] || t.type, t.delta, t.qtyAfter, t.unit || '', t.note]));
+  saveFile(toCSV(rows), `inventory-activity-${stamp()}.csv`, 'text/csv', true);
+}
+
+/* ---------- Small UI helpers ---------- */
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2300); }
+function choose(title, msg, buttons) {
+  return new Promise(res => {
+    const d = $('#choiceDlg'); let settled = false;
+    const finish = v => { if (settled) return; settled = true; if (d.open) d.close(); res(v); };
+    $('#choiceTitle').textContent = title; $('#choiceMsg').textContent = msg;
+    const box = $('#choiceBtns'); box.innerHTML = '';
+    buttons.forEach(b => { const el = document.createElement('button'); el.type = 'button'; el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.onclick = () => finish(b.value); box.appendChild(el); });
+    d.oncancel = e => { e.preventDefault(); finish(null); };
+    d.showModal();
+  });
+}
+
+/* ---------- Events ---------- */
+function bind() {
+  $('#addBtn').onclick = () => openItem(null);
+  $('#tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) { state.tab = b.dataset.tab; render(); } };
+  $('#stats').onclick = e => { if (e.target.closest('[data-filter]')) { state.tab = 'items'; state.lowOnly = true; render(); } };
+  $('#banners').onclick = e => { if (e.target.closest('[data-go]')) { state.tab = 'backup'; render(); } };
+  $('#q').oninput = e => { state.q = e.target.value; renderItems(); };
+  $('#cat').onchange = e => { state.cat = e.target.value; renderItems(); };
+  $('#sort').onchange = e => { state.sort = e.target.value; renderItems(); };
+  $('#lowBtn').onclick = () => { state.lowOnly = !state.lowOnly; fillFilters(); renderItems(); };
+  $('#list').onclick = e => {
+    const a = e.target.closest('[data-act]'); const row = e.target.closest('.item'); if (!a || !row) return;
+    const id = row.dataset.id;
+    ({edit: () => openItem(id), inc: () => quick(id, 1), dec: () => quick(id, -1), adjust: () => openAdjust(id)})[a.dataset.act]();
+  };
+  $('#aq').oninput = e => { state.aq = e.target.value; renderActivity(); };
+  $('#atype').onchange = e => { state.atype = e.target.value; renderActivity(); };
+
+  $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+  $('#itemForm').onsubmit = saveItem;
+  $('#delItem').onclick = deleteItem;
+  $('#photoBtn').onclick = () => $('#photoFile').click();
+  $('#photoRm').onclick = () => { state.pendingPhoto = null; setPhotoPreview(''); };
+  $('#photoFile').onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const img = await loadImage(f); state.pendingPhoto = {full: resize(img, 1200, 0.82), thumb: resize(img, 180, 0.72)}; setPhotoPreview(state.pendingPhoto.full); }
+    catch (err) { toast(err.message); }
+  };
+
+  $('#adjSeg').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) setAdjMode(b.dataset.mode); };
+  $('#adjAmt').oninput = adjPreview;
+  $('#adjForm').onsubmit = saveAdjust;
+
+  $('#shareBackup').onclick = () => backup(true);
+  $('#dlBackup').onclick = () => backup(false);
+  $('#restoreBtn').onclick = () => $('#restoreFile').click();
+  $('#restoreFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) restore(f); };
+  $('#csvItems').onclick = exportItemsCSV;
+  $('#csvTx').onclick = exportTxCSV;
+  $('#persistBtn').onclick = async () => {
+    try { const ok = await navigator.storage.persist(); toast(ok ? 'Storage marked permanent' : 'iPad declined for now — keep making backups'); } catch (e) {}
+    updateStorageInfo();
+  };
+  $('#setTitle').onchange = e => { state.settings.title = e.target.value.trim() || 'My Inventory'; safe(saveSettings); render(); };
+  $('#setCur').onchange = e => { state.settings.currency = e.target.value.trim(); safe(saveSettings); render(); };
+  $('#eraseBtn').onclick = async () => {
+    const ok = await choose('Erase all data?', 'This permanently deletes every item, photo and history entry on this device. It cannot be undone unless you have a backup file.',
+      [{label: 'Cancel', value: false}, {label: 'Erase everything', value: true, cls: 'danger solid'}]);
+    if (!ok) return;
+    await safe(async () => { await clearAll(); state.items = []; state.txns = []; state.settings.lastBackup = 0; await saveSettings(); render(); toast('All data erased'); });
+  };
+}
+
+/* ---------- Start ---------- */
+async function init() {
+  try { db = await openDB(); await putOne('settings', {key: '_probe', value: Date.now()}); }
+  catch (e) { console.warn('IndexedDB unavailable, using memory', e); db = null; }
+  try {
+    const [items, txns, set] = await Promise.all([getAll('items'), getAll('txns'), getOne('settings', 'settings')]);
+    state.items = items.map(normItem); state.txns = txns;
+    if (set && set.value) Object.assign(state.settings, set.value);
+  } catch (e) { console.error(e); }
+  bind(); render();
+}
+init();
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed', e));
+}
+})();
+</script>
+</body>
+</html>
